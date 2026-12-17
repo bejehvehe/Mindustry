@@ -9,6 +9,16 @@ workflows:
     scripts:
       - name: Fetch Arc (needed next to Mindustry)
         script: git clone --depth=1 --branch=master https://github.com/Anuken/Arc ../Arc
+      - name: Fetch MetalANGLEKit frameworks into Arc
+        script: |
+          set -e
+          LIBS=../Arc/backends/backend-robovm/res/META-INF/robovm/ios/libs
+          rm -rf "$LIBS"
+          mkdir -p "$LIBS"
+          curl -L -o /tmp/metalanglekit.zip https://github.com/libgdx/MetalANGLEKit/releases/download/v1.2.1/metalanglekit.zip
+          echo "c7785cbe15eb9e5962677513725c8f0e33039f344235cc7691ee5ac35ff5ea91  /tmp/metalanglekit.zip" | shasum -a 256 -c -
+          unzip -q -o /tmp/metalanglekit.zip -d "$LIBS"
+          ls -la "$LIBS"
       - name: Disable code signing (Sideloadly signs it later)
         script: sed -i '' 's/iosSkipSigning = false/iosSkipSigning = true/' ios/build.gradle
       - name: Build IPA
@@ -29,7 +39,15 @@ workflows:
           --add-opens=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED \
           --add-opens=java.base/sun.reflect.annotation=ALL-UNNAMED \
           --add-exports=java.base/sun.reflect.annotation=ALL-UNNAMED"
-          ./gradlew ios:createIPA --stacktrace "-Dorg.gradle.jvmargs=$JVMARGS"
+          set +e
+          ./gradlew ios:createIPA --stacktrace "-Dorg.gradle.jvmargs=$JVMARGS" > build.log 2>&1
+          STATUS=$?
+          echo "=== gradle exit status: $STATUS"
+          echo "=== KEY ERROR LINES ==="
+          grep -n -i -E "^ld:|ld: |clang(\+\+)?: error|error:|not found|undefined symbol|Undefined symbols|FAILED|What went wrong|Execution failed" build.log | head -40
+          echo "=== LAST 15 LINES ==="
+          tail -n 15 build.log
+          exit $STATUS
       - name: List IPA
         script: find ios/build -name "*.ipa" -print
     artifacts:
