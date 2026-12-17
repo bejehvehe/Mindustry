@@ -21,6 +21,10 @@ workflows:
           ls -la "$LIBS"
       - name: Disable code signing (Sideloadly signs it later)
         script: sed -i '' 's/iosSkipSigning = false/iosSkipSigning = true/' ios/build.gradle
+      - name: Remove missing 'arc' framework from robovm.xml
+        script: |
+          sed -i '' '/<framework>arc<\/framework>/d' ios/robovm.xml
+          grep -n "framework" ios/robovm.xml
       - name: Build IPA
         script: |
           java -version
