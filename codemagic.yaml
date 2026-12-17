@@ -1,0 +1,20 @@
+workflows:
+  ios-ipa:
+    name: Mindustry IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 120
+    environment:
+      java: 17
+      xcode: latest
+    scripts:
+      - name: Fetch Arc (needed next to Mindustry)
+        script: git clone --depth=1 --branch=master https://github.com/Anuken/Arc ../Arc
+      - name: Disable code signing (Sideloadly signs it later)
+        script: sed -i '' 's/iosSkipSigning = false/iosSkipSigning = true/' ios/build.gradle
+      - name: Build IPA
+        script: ./gradlew ios:createIPA --stacktrace
+      - name: List IPA
+        script: find ios/build -name "*.ipa" -print
+    artifacts:
+      - ios/build/robovm/*.ipa
+      - ios/build/**/*.ipa
