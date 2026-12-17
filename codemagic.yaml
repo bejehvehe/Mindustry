@@ -12,7 +12,24 @@ workflows:
       - name: Disable code signing (Sideloadly signs it later)
         script: sed -i '' 's/iosSkipSigning = false/iosSkipSigning = true/' ios/build.gradle
       - name: Build IPA
-        script: ./gradlew ios:createIPA --stacktrace
+        script: |
+          java -version
+          ./gradlew --stop || true
+          JVMARGS="-Xms256m -Xmx4g \
+          --add-opens=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED \
+          --add-opens=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED \
+          --add-opens=jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED \
+          --add-opens=jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED \
+          --add-opens=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED \
+          --add-opens=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED \
+          --add-opens=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED \
+          --add-opens=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED \
+          --add-opens=jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED \
+          --add-opens=jdk.compiler/com.sun.tools.javac.jvm=ALL-UNNAMED \
+          --add-opens=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED \
+          --add-opens=java.base/sun.reflect.annotation=ALL-UNNAMED \
+          --add-exports=java.base/sun.reflect.annotation=ALL-UNNAMED"
+          ./gradlew ios:createIPA --stacktrace "-Dorg.gradle.jvmargs=$JVMARGS"
       - name: List IPA
         script: find ios/build -name "*.ipa" -print
     artifacts:
